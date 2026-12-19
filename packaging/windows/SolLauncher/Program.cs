@@ -113,6 +113,21 @@ internal static class Program
         var logPath = Path.Combine(logDir, "server.log");
         var pendingUpdate = Path.Combine(persistent.DataRoot, "system-update-request.json");
 
+        var failures = 0;
+        while (true)
+        {
+            var started = Environment.TickCount64;
+            if (!await RunSession(root, persistent, env, node, server, baseUrl, logPath, pendingUpdate, background)) return;
+            // Dispose the entire old job (including the bridge and tray) before retrying.
+            if (Environment.TickCount64 - started >= 120_000) failures = 0;
+            background = true;
+            await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 3 << Math.Min(failures++, 5))));
+        }
+    }
+
+    private static async Task<bool> RunSession(string root, PersistentPaths persistent, string env, string node,
+        string server, string baseUrl, string logPath, string pendingUpdate, bool background)
+    {
         using var job = new JobHandle();
         using var log = new StreamWriter(new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite), Encoding.UTF8) { AutoFlush = true };
         using var child = new Process
@@ -143,7 +158,13 @@ internal static class Program
             child.BeginOutputReadLine();
             child.BeginErrorReadLine();
 
-            var ready = await WaitForHealth(baseUrl, TimeSpan.FromSeconds(30));
+            var ready = await WaitForHealth(baseUrl, TimeSpan.FromSeconds(90), child);
+            if (!ready && !child.HasExited)
+            {
+                lock (log) log.WriteLine($"[{DateTimeOffset.Now:O}] Waiting for late Core readiness");
+                while (!ready && !child.HasExited)
+                    ready = await WaitForHealth(baseUrl, TimeSpan.FromSeconds(30), child);
+            }
             Process? openAiBridge = null;
             StreamWriter? openAiBridgeLog = null;
             if (ready)
@@ -162,10 +183,6 @@ internal static class Program
                 }
                 if (!background) OpenBrowser(baseUrl + "/v1/inputs/plugins/ui");
             }
-            else
-            {
-                MessageBox(IntPtr.Zero, $"SOL no respondió a tiempo. Revisá el log:\n{logPath}", "SOL · error de inicio", 0x10);
-            }
 
             await child.WaitForExitAsync();
 
@@ -182,24 +199,27 @@ internal static class Program
 
             if (File.Exists(pendingUpdate))
             {
-                if (TryLaunchUpdater(root, persistent.DataRoot, pendingUpdate, out var updateError)) return;
+                if (TryLaunchUpdater(root, persistent.DataRoot, pendingUpdate, out var updateError)) return false;
                 try { File.Delete(pendingUpdate); } catch { }
                 MessageBox(IntPtr.Zero,
                     $"SOL preparó una actualización pero no pudo iniciar el updater.\n\n{updateError}\n\nLa instalación actual no fue modificada.",
                     "SOL · actualización", 0x10);
-                return;
+                return false;
             }
 
             if (child.ExitCode != 0)
             {
-                MessageBox(IntPtr.Zero, $"SOL se cerró con código {child.ExitCode}. Revisá el log:\n{logPath}", "SOL", 0x10);
+                lock (log) log.WriteLine($"[{DateTimeOffset.Now:O}] Core exited with {child.ExitCode}; scheduling restart");
+                return true;
             }
         }
         catch (Exception ex)
         {
             lock (log) log.WriteLine($"[{DateTimeOffset.Now:O}] LAUNCHER {ex}");
-            MessageBox(IntPtr.Zero, $"No se pudo iniciar SOL.\n\n{ex.Message}\n\nLog: {logPath}", "SOL", 0x10);
+            if (!background) MessageBox(IntPtr.Zero, $"No se pudo iniciar SOL. Revisá {logPath}", "SOL", 0x10);
+            return background;
         }
+        return false;
     }
 
     private static Process? TryStartOpenAiBridge(
@@ -507,11 +527,11 @@ internal static class Program
         return fallback;
     }
 
-    private static async Task<bool> WaitForHealth(string baseUrl, TimeSpan timeout)
+    private static async Task<bool> WaitForHealth(string baseUrl, TimeSpan timeout, Process child)
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
         var until = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < until)
+        while (!child.HasExited && DateTime.UtcNow < until)
         {
             try
             {

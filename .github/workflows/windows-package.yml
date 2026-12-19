@@ -131,6 +131,14 @@ jobs:
           dotnet publish packaging/windows/SolUpdater/SolUpdater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/windows/updater
           Copy-Item dist/windows/updater/SOL.Updater.exe dist/windows/SOL/SOL.Updater.exe
 
+      - name: Upload standalone launcher for in-place repairs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SOL-launcher
+          path: dist/windows/launcher/SOL.exe
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Verify portable runtime resolves SOL Core packages
         shell: pwsh
         run: |

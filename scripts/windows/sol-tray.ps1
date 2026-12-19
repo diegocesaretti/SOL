@@ -96,6 +96,16 @@ function Set-TrayStatus([string]$status, [System.Drawing.Icon]$icon, [string]$te
   }
 }
 
+function Test-SolBridgeStale {
+  # Only monitor configured instances. Read metadata, never the bridge token.
+  $state = Join-Path $DataDir "openai-plugin-bridge.json"
+  if (-not (Test-Path -LiteralPath $state)) {
+    return (Test-Path -LiteralPath ($state + ".bak"))
+  }
+  $file = Get-Item -LiteralPath $state -ErrorAction Stop
+  return ($file.Length -eq 0 -or $file.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddMinutes(-3))
+}
+
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 5000
 $timer.add_Tick({
@@ -112,7 +122,9 @@ $timer.add_Tick({
     try {
       $response = Invoke-RestMethod -Uri ($baseUrl + "/health") -Method Get -TimeoutSec 2
       if ($response.ok -eq $true -and $response.database -eq $true) {
-        if ($response.databaseMode -eq "hybrid" -and $response.cloudSync.seeded -eq $false) {
+        if (Test-SolBridgeStale) {
+          Set-TrayStatus "bridge-stale" $yellowIcon "SOL · MCP sin actualización reciente"
+        } elseif ($response.databaseMode -eq "hybrid" -and $response.cloudSync.seeded -eq $false) {
           Set-TrayStatus "local-awaiting-cloud" $yellowIcon "SOL · local · esperando Neon"
         } elseif ($response.databaseMode -eq "hybrid" -and $response.cloudDatabase -eq $false) {
           Set-TrayStatus "local-cloud-offline" $yellowIcon "SOL · funcionando · Neon offline"
