@@ -1,3 +1,5 @@
+import { createServer } from "node:net";
+import { createHash } from "node:crypto";
 import { mkdir, open, readFile, stat, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +21,20 @@ async function releaseBridgeLock(): Promise<void> {
 }
 
 async function acquireBridgeLock(): Promise<void> {
+  // A PID may stay visible after Windows terminates a job or be reused
+  // immediately. A named pipe is owned by the live process and closed by
+  // the kernel on exit, even after a power loss. No messages are accepted.
+  if (process.platform === "win32") {
+    const key = createHash("sha256").update(bridgeLockPath.toLowerCase()).digest("hex");
+    const lock = createServer(socket => socket.destroy());
+    await new Promise<void>((resolve, reject) => {
+      lock.once("error", (error: NodeJS.ErrnoException) => {
+        reject(error.code === "EADDRINUSE" ? new Error("SOL OpenAI bridge already running") : error);
+      });
+      lock.listen({ path: "\\\\.\\pipe\\sol-bridge-" + key, exclusive: true }, resolve);
+    });
+    return; // Held until process exit. Never unlink another process's lock.
+  }
   await mkdir(config.dataDir, { recursive: true });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
