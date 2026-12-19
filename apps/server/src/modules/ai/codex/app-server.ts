@@ -71,9 +71,10 @@ export class CodexAppServerClient {
     });
     this.process = child;
 
-    child.on("error", (error) => this.handleProcessFailure(error));
+    child.on("error", (error) => { if (this.process === child) this.handleProcessFailure(error); });
     child.on("exit", (code, signal) => {
-      if (this.process === child) this.process = undefined;
+      if (this.process !== child) return;
+      this.process = undefined;
       this.initialized = false;
       this.rejectAllPending(
         new CodexAppServerError(
@@ -180,8 +181,20 @@ export class CodexAppServerClient {
     this.initialized = false;
     this.process = undefined;
     if (!child) return;
-    child.kill("SIGTERM");
     this.rejectAllPending(new CodexAppServerError("Codex app-server stopped"));
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    // Windows keeps the working directory locked until the process exits.
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        child.kill("SIGKILL");
+        resolve();
+      }, 2_000);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      child.kill("SIGTERM");
+    });
   }
 
   private handleLine(line: string): void {

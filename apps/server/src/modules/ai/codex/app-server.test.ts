@@ -42,8 +42,8 @@ rl.on('line', line => {
     return;
   }
   if (msg.method === 'turn/start') {
-    if (msg.params?.sandboxPolicy?.type !== 'read-only') {
-      send({ id: msg.id, error: { code: -32600, message: 'sandboxPolicy.type must be read-only' } });
+    if (msg.params?.sandboxPolicy?.type !== 'readOnly') {
+      send({ id: msg.id, error: { code: -32600, message: 'sandboxPolicy.type must be readOnly' } });
       return;
     }
     send({ id: msg.id, result: { turn: { id: 'turn_test', status: 'inProgress' } } });

@@ -87,7 +87,7 @@ export function assessEditorialEvidence(item:TimelineItem,participants:FamilyPar
   if(topic==="business"){score+=13;reasons.push("negocio");}
   if(topic==="finance"){score+=24;reasons.push("finanzas");}
   if(topic==="agenda"){score+=13;reasons.push("agenda");}
-  if(topic==="family"){score+=10;reasons.push("familia");}
+  if(topic==="family"){score+=/\b(cumpleanos|cumple|reunion familiar)\b/.test(text)?17:10;reasons.push("familia");}
   if(topic==="home")score-=6;
   if(/\b(urgente|alerta critica|emergencia|corte de luz|alarma activada|incidente)\b/.test(text)){score+=32;reasons.push("urgencia");}
   if(/\b(reclamo|devolucion|cancelacion|pedido demorado)\b/.test(text)){score+=21;reasons.push("requiere_seguimiento");}

@@ -206,7 +206,7 @@ export class SafePluginManager {
 
     const destination = join(this.rootDir, id);
     if (!existsSync(destination)) throw new Error(`plugin_directory_missing:${id}`);
-    const rollbackPackage = await packPluginDirectory(destination);
+    const rollbackPackage = await packPluginDirectory(destination, this.maxPackageBytes);
     const oldEnabled = current.enabled;
     const oldSource = current.source ?? { type: "file" as const, installedAt: new Date().toISOString() };
 
