@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "id": "deye-cloud",
+  "name": "Deye Cloud",
+  "version": "0.1.0",
+  "description": "Monitoreo de estaciones solares mediante Deye Open MCP oficial, exclusivamente de lectura.",
+  "runtime": "node",
+  "entry": "index.mjs",
+  "autoStart": true,
+  "restartPolicy": "on-failure",
+  "capabilities": ["mcp.deye-cloud", "tool.solar-monitoring"],
+  "requires": ["plugin-api.v1", "mcp.register"],
+  "permissions": ["mcp.register", "network.internet"],
+  "settings": [
+    {"key":"data_center","label":"Región Deye Cloud","type":"select","env":"DEYE_DATA_CENTER","default":"am","options":[{"value":"am","label":"Americas"},{"value":"eu","label":"Europe / EMEA / Asia-Pacific"},{"value":"india","label":"India"}]},
+    {"key":"app_id","label":"Deye App ID","type":"text","env":"DEYE_APP_ID","required":false},
+    {"key":"app_secret","label":"Deye App Secret","type":"secret","env":"DEYE_APP_SECRET","required":false},
+    {"key":"email","label":"Email de Deye Cloud","type":"text","env":"DEYE_EMAIL","required":false},
+    {"key":"password","label":"Contraseña de Deye Cloud","type":"secret","env":"DEYE_PASSWORD","required":false},
+    {"key":"station_id","label":"ID de estación (opcional)","description":"Si hay una única estación no es necesario completarlo.","type":"text","env":"DEYE_STATION_ID","required":false}
+  ]
+}
