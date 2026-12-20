@@ -1,0 +1,65 @@
+name: Deye Cloud SOL plugin
+
+on:
+  pull_request:
+    paths:
+      - "plugins/deye-cloud/**"
+      - "scripts/pack-sol-plugin.mjs"
+      - ".github/workflows/deye-cloud-plugin.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/deye-cloud/**"
+      - "scripts/pack-sol-plugin.mjs"
+      - ".github/workflows/deye-cloud-plugin.yml"
+    tags:
+      - "deye-cloud-plugin-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Syntax check runtime
+        shell: pwsh
+        run: |
+          Get-ChildItem plugins/deye-cloud -Recurse -Filter *.mjs |
+            ForEach-Object { node --check $_.FullName }
+
+      - name: Run unit tests
+        run: node --test plugins/deye-cloud/test/*.test.mjs
+
+      - name: Package .solplugin
+        run: node scripts/pack-sol-plugin.mjs plugins/deye-cloud dist/DeyeCloud.solplugin
+
+      - name: Upload package artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeyeCloud-solplugin
+          path: dist/DeyeCloud.solplugin
+          if-no-files-found: error
+
+      - name: Publish stable plugin release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/deye-cloud-plugin-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/DeyeCloud.solplugin
+          tag_name: deye-cloud-plugin-latest
+          target_commitish: ${{ github.sha }}
+          name: Deye Cloud SOL plugin
+          body: "Latest Deye Cloud plugin package for SOL."
+          prerelease: false
+          overwrite_files: true
