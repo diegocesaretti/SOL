@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "bwa-logistics",
   "name": "BWA Logistics · Correo Argentino",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Cotización, sucursales, seguimiento e importación MiCorreo. Panel local en http://127.0.0.1:8787 y herramientas privadas SOL MCP. Ambiente de prueba y escrituras deshabilitadas por defecto.",
   "runtime": "node",
   "entry": "index.mjs",

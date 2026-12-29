@@ -1,4 +1,4 @@
-# BWA Logistics — plugin SOL 1.0.1
+# BWA Logistics — plugin SOL 1.0.2
 
 Plugin nativo SOL, manifiesto schemaVersion 2, runtime Node, sin dependencias externas.
 Instalar **BWA-Logistics.solplugin** en la pantalla de administración de plugins de SOL (`/v1/inputs/plugins/ui` o acceso Plugins/Servicios del menú). Revisar permisos y autorizar la instalación como propietario. Si no arranca automáticamente, iniciar el plugin desde allí.
@@ -21,3 +21,5 @@ Desinstalar desde el gestor de plugins de SOL. El panel es propio del plugin, no
 ## Diagnóstico
 
 `configured` y `accountConfigured` solo indican presencia de datos. `bwa_logistics_status` con `probe=true` valida ambos accesos. Si `/users/validate` responde HTTP 406, verificar el email y la contraseña de la cuenta MiCorreo correspondiente al ambiente; las credenciales API son independientes. No publicar ni registrar credenciales, tokens o IDs de clientes. El panel informa el endpoint y un mensaje del proveedor con redacción de secretos.
+
+Las herramientas MCP de sucursales devuelven resultados resumidos y paginados; el panel conserva el listado completo.

@@ -28,7 +28,7 @@ assert.equal(logins,1);assert.equal(validations,1);assert.equal(calls.at(-1).hea
 await dispatch('bwa_logistics_quote_packages',{postalCodeDestination:'1425',dimensions:[{quantity:2,...d}]});
 assert.equal(calls.at(-1).body.dimensions[0].quantity,2);
 await dispatch('bwa_logistics_calculate',{dimensions:[{quantity:2,...d}]});assert.equal(calls.at(-1).body.orders[0].id,1);
-await dispatch('bwa_logistics_agencies',{provinceCode:'X'});assert.ok(calls.at(-1).url.includes('customerId=00001234&provinceCode=X'));assert.equal(calls.at(-1).body,undefined);
+const agencies=await dispatch('bwa_logistics_agencies',{provinceCode:'X',query:'oliva'});assert.equal(agencies.total,1);assert.equal(agencies.agencies[0].code,'X123');assert.equal((await dispatch('bwa_logistics_agencies',{provinceCode:'X',query:'otra'})).total,0);assert.ok(Array.isArray(await dispatch('bwa_logistics_agencies',{provinceCode:'X'}, {ui:true})));assert.ok(calls.at(-1).url.includes('customerId=00001234&provinceCode=X'));assert.equal(calls.at(-1).body,undefined);
 await dispatch('bwa_logistics_tracking',{shippingId:'TRACK'});assert.equal(calls.at(-1).method,'GET');assert.deepEqual(calls.at(-1).body,{shippingId:'TRACK'});
 const o={confirmedByUser:true,extOrderId:'test-1',recipient:{name:'Test',email:'test@example.com'},shipping:{deliveryType:'S',agency:'X123',declaredValue:100,...d}};
 await assert.rejects(dispatch('bwa_logistics_import',o),/deshabilitada/);

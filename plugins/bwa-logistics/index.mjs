@@ -42,7 +42,7 @@ const server=createServer(async(req,res)=>{
    const {action,args={}}=await body(req);
    if(action==='history')return send(res,200,{history});
    if(action==='bwa_logistics_status')return send(res,200,{...await dispatch(action,args),registered});
-   return send(res,200,await dispatch(action,args));
+   return send(res,200,await dispatch(action,args,{ui:true}));
   }
   return send(res,404,{error:'No encontrado'});
  }catch(err){const safe=err instanceof SyntaxError?'JSON inválido':err.message?.startsWith('Correo Argentino: HTTP')?err.message:err.message?.length<180?err.message:'Error de operación';send(res,400,{error:safe||'Error de operación'})}
