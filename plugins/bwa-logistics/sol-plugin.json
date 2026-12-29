@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 2,
+  "id": "bwa-logistics",
+  "name": "BWA Logistics · Correo Argentino",
+  "version": "1.0.1",
+  "description": "Cotización, sucursales, seguimiento e importación MiCorreo. Panel local en http://127.0.0.1:8787 y herramientas privadas SOL MCP. Ambiente de prueba y escrituras deshabilitadas por defecto.",
+  "runtime": "node",
+  "entry": "index.mjs",
+  "autoStart": true,
+  "restartPolicy": "on-failure",
+  "capabilities": [
+    "mcp.bwa-logistics",
+    "tool.shipping",
+    "business.bwa3d"
+  ],
+  "requires": [
+    "plugin-api.v1",
+    "mcp.register",
+    "filesystem.plugin-data"
+  ],
+  "permissions": [
+    "mcp.register",
+    "network.internet",
+    "network.local",
+    "filesystem.plugin-data"
+  ],
+  "settings": [
+    {
+      "key": "environment",
+      "label": "Ambiente MiCorreo",
+      "type": "select",
+      "env": "BWA_LOGISTICS_ENV",
+      "default": "test",
+      "options": [
+        {
+          "value": "test",
+          "label": "Pruebas"
+        },
+        {
+          "value": "prod",
+          "label": "Producción"
+        }
+      ]
+    },
+    {
+      "key": "api_user",
+      "label": "Usuario API Correo Argentino",
+      "type": "text",
+      "env": "BWA_LOGISTICS_API_USER"
+    },
+    {
+      "key": "api_password",
+      "label": "Clave API Correo Argentino",
+      "type": "secret",
+      "env": "BWA_LOGISTICS_API_PASSWORD"
+    },
+    {
+      "key": "email",
+      "label": "Email de MiCorreo",
+      "type": "text",
+      "env": "BWA_LOGISTICS_EMAIL"
+    },
+    {
+      "key": "password",
+      "label": "Contraseña de MiCorreo",
+      "type": "secret",
+      "env": "BWA_LOGISTICS_PASSWORD"
+    },
+    {
+      "key": "customer_id",
+      "label": "Customer ID (opcional, si ya fue validado)",
+      "type": "text",
+      "env": "BWA_LOGISTICS_CUSTOMER_ID"
+    },
+    {
+      "key": "origin",
+      "label": "Código postal de origen",
+      "type": "text",
+      "env": "BWA_LOGISTICS_ORIGIN",
+      "default": "5980"
+    },
+    {
+      "key": "allow_import",
+      "label": "Permitir importar envíos",
+      "type": "boolean",
+      "env": "BWA_LOGISTICS_ALLOW_IMPORT",
+      "default": false,
+      "description": "Activar solo después de verificar las credenciales. Cada importación requiere confirmación explícita."
+    },
+    {
+      "key": "port",
+      "label": "Puerto del panel local",
+      "type": "number",
+      "env": "BWA_LOGISTICS_PORT",
+      "default": 8787,
+      "min": 1024,
+      "max": 65535
+    }
+  ],
+  "distribution": {
+    "type": "github-release",
+    "asset": "BWA-Logistics.solplugin",
+    "tag": "bwa-logistics-plugin-latest"
+  }
+}

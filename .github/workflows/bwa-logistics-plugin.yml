@@ -1,0 +1,53 @@
+name: BWA Logistics SOL plugin
+on:
+  pull_request:
+    paths:
+      - "plugins/bwa-logistics/**"
+      - "scripts/pack-sol-plugin.mjs"
+      - ".github/workflows/bwa-logistics-plugin.yml"
+  push:
+    branches: [main]
+    paths:
+      - "plugins/bwa-logistics/**"
+      - "scripts/pack-sol-plugin.mjs"
+      - ".github/workflows/bwa-logistics-plugin.yml"
+    tags:
+      - "bwa-logistics-plugin-v*"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax check
+        shell: pwsh
+        run: |
+          Get-ChildItem plugins/bwa-logistics -Filter *.mjs | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Run unit tests
+        run: node plugins/bwa-logistics/test.mjs
+      - name: Package plugin
+        run: node scripts/pack-sol-plugin.mjs plugins/bwa-logistics dist/BWA-Logistics.solplugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BWA-Logistics-solplugin
+          path: dist/BWA-Logistics.solplugin
+          if-no-files-found: error
+      - name: Publish stable plugin release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/bwa-logistics-plugin-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BWA-Logistics.solplugin
+          tag_name: bwa-logistics-plugin-latest
+          target_commitish: ${{ github.sha }}
+          name: BWA Logistics SOL plugin
+          body: "BWA Logistics plugin package for SOL. Configure credentials locally."
+          prerelease: false
+          overwrite_files: true
