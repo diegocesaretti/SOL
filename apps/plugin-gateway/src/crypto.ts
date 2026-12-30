@@ -25,9 +25,9 @@ export function signOpaqueToken(payload: SignedPayload): string {
   return `${encoded}.${signature(encoded)}`;
 }
 
-export function verifyOpaqueToken<T extends SignedPayload>(token: string, expectedType?: string): T | null {
-  const [encoded, supplied] = token.split(".");
-  if (!encoded || !supplied) return null;
+function verifySignedPayload<T extends SignedPayload>(token: string, expectedType?: string): T | null {
+  const [encoded, supplied, extra] = token.split(".");
+  if (!encoded || !supplied || extra !== undefined) return null;
   const expected = signature(encoded);
   const a = Buffer.from(supplied);
   const b = Buffer.from(expected);
@@ -40,8 +40,22 @@ export function verifyOpaqueToken<T extends SignedPayload>(token: string, expect
   }
   if (!payload || typeof payload !== "object" || typeof payload.iat !== "number" || typeof payload.typ !== "string") return null;
   if (expectedType && payload.typ !== expectedType) return null;
+  return payload;
+}
+
+export function verifyOpaqueToken<T extends SignedPayload>(token: string, expectedType?: string): T | null {
+  const payload = verifySignedPayload<T>(token, expectedType);
+  if (!payload) return null;
   if (typeof payload.exp === "number" && payload.exp <= Math.floor(Date.now() / 1000)) return null;
   return payload;
+}
+
+// Public DCR client identifiers are signed registration metadata, not credentials.
+// Legacy identifiers contained a 90-day expiration, although it was never advertised
+// to the OAuth client. Keep their signature/type checks without expiring registration.
+// Access, refresh and bridge credentials always use verifyOpaqueToken instead.
+export function verifyOAuthClientRegistration<T extends SignedPayload>(token: string): T | null {
+  return verifySignedPayload<T>(token, "oauth_client");
 }
 
 export function randomId(bytes = 18): string {

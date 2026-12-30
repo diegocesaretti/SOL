@@ -129,6 +129,7 @@ For domain verification, copy the portal challenge into `OPENAI_APPS_CHALLENGE` 
 - Pair codes expire and are single-use.
 - OAuth authorization uses PKCE S256.
 - Access and refresh tokens are signed by the gateway and expire.
+- Public dynamic client registration identifiers are signed, durable metadata; they do not grant access. Existing signed identifiers remain usable after the former 90-day registration expiry. Pairing, exact redirect URI matching, PKCE and access/refresh token expiration are still enforced.
 - Each OAuth token is bound to exactly one bridge instance.
 - The bridge itself is bound to the SOL MCP token used to launch it.
 - Action tools remain unavailable unless both the local SOL MCP token and OAuth grant allow actions.

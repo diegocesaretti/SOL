@@ -5,6 +5,7 @@ import {
   secureStringEqual,
   signOpaqueToken,
   verifyOpaqueToken,
+  verifyOAuthClientRegistration,
   type SignedPayload,
 } from "./crypto.js";
 import { consumePairCode, type SolScope } from "./state.js";
@@ -125,7 +126,10 @@ function validateRedirectUri(value: string): boolean {
 
 function validateClient(clientId: string): ClientPayload | null {
   if (!clientId.startsWith("sol_client_")) return null;
-  return verifyOpaqueToken<ClientPayload>(clientId.slice("sol_client_".length), "oauth_client");
+  const client = verifyOAuthClientRegistration<ClientPayload>(clientId.slice("sol_client_".length));
+  if (!client || !Array.isArray(client.redirectUris) || !client.redirectUris.length ||
+      !client.redirectUris.every((uri) => typeof uri === "string" && validateRedirectUri(uri))) return null;
+  return client;
 }
 
 function redirectWithError(redirectUri: string, state: string, error: string, description: string): Response {
@@ -221,7 +225,6 @@ async function registerClient(request: Request): Promise<Response> {
   const payload: ClientPayload = {
     typ: "oauth_client",
     iat: seconds(),
-    exp: seconds() + 90 * 24 * 60 * 60,
     redirectUris: [...new Set(redirectUris)],
     clientName: typeof input.client_name === "string" ? input.client_name.slice(0, 160) : undefined,
   };
